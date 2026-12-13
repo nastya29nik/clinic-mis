@@ -7,6 +7,7 @@ import com.clinic.mis.scheduling.dto.AppointmentResponse;
 import com.clinic.mis.scheduling.entity.Appointment;
 import com.clinic.mis.scheduling.entity.AppointmentStatus;
 import com.clinic.mis.scheduling.entity.Employee;
+import com.clinic.mis.scheduling.entity.Room;
 import com.clinic.mis.scheduling.repository.AppointmentRepository;
 import com.clinic.mis.scheduling.repository.DoctorScheduleRepository;
 import com.clinic.mis.scheduling.repository.EmployeeRepository;
@@ -98,12 +99,31 @@ public class AppointmentService {
             throw new IllegalStateException("Врач находится в архиве и не ведёт приём");
         }
 
-        int dayOfWeek = request.startAt().atZoneSameInstant(CLINIC_ZONE).getDayOfWeek().getValue();
-        scheduleRepository.findByEmployeeIdAndDayOfWeekForUpdate(doctor.getId(), dayOfWeek);
+        var localStart = request.startAt().atZoneSameInstant(CLINIC_ZONE);
+        var localEnd = request.endAt().atZoneSameInstant(CLINIC_ZONE);
+        if (!localStart.toLocalDate().equals(localEnd.toLocalDate())) {
+            throw new IllegalArgumentException("Визит должен начинаться и заканчиваться в один календарный день");
+        }
+
+        int dayOfWeek = localStart.getDayOfWeek().getValue();
+        var shifts = scheduleRepository.findByEmployeeIdAndDayOfWeekForUpdate(doctor.getId(), dayOfWeek);
+
+        var matchedShift = shifts.stream()
+                .filter(s -> !localStart.toLocalTime().isBefore(s.getStartTime())
+                        && !localEnd.toLocalTime().isAfter(s.getEndTime()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Время приёма не попадает в график смен врача id=" + doctor.getId()));
+
+        Room room = matchedShift.getRoom();
+        if (!Boolean.TRUE.equals(room.getIsActive())) {
+            throw new IllegalStateException("Кабинет находится в архиве");
+        }
 
         Appointment appointment = new Appointment();
         appointment.setPatientId(request.patientId());
         appointment.setEmployee(doctor);
+        appointment.setRoom(room);
         appointment.setStartAt(request.startAt());
         appointment.setEndAt(request.endAt());
         appointment.setStatus(AppointmentStatus.SCHEDULED);

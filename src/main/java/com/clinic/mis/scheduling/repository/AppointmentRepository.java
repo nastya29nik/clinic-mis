@@ -13,9 +13,9 @@ import java.util.Optional;
 public interface AppointmentRepository extends JpaRepository<Appointment, Long>, JpaSpecificationExecutor<Appointment> {
 
     @Override
-    @EntityGraph(attributePaths = "employee")
+    @EntityGraph(attributePaths = {"employee", "room"})
     Page<Appointment> findAll(Specification<Appointment> spec, Pageable pageable);
 
-    @EntityGraph(attributePaths = "employee")
+    @EntityGraph(attributePaths = {"employee", "room"})
     Optional<Appointment> findWithEmployeeById(Long id);
 }

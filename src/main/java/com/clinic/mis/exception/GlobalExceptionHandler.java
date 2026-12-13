@@ -92,10 +92,13 @@ public class GlobalExceptionHandler {
             return "Нарушено правило на стороне БД";
         }
         int whereIdx = msg.indexOf("\n  Where:");
+        if (whereIdx < 0) {
+            whereIdx = msg.indexOf("\n  Где:");
+        }
         if (whereIdx > 0) {
             msg = msg.substring(0, whereIdx);
         }
-        return msg.replaceFirst("^ERROR:\\s*", "").trim();
+        return msg.replaceFirst("^(ERROR|ОШИБКА):\\s*", "").trim();
     }
 
     private ResponseEntity<ApiError> buildResponse(HttpStatus status, String message) {
