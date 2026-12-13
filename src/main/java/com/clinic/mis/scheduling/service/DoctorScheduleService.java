@@ -2,6 +2,7 @@ package com.clinic.mis.scheduling.service;
 
 import com.clinic.mis.common.PaginationUtils;
 import com.clinic.mis.exception.ResourceNotFoundException;
+import com.clinic.mis.scheduling.dto.AvailableSlotResponse;
 import com.clinic.mis.scheduling.dto.DoctorScheduleRequest;
 import com.clinic.mis.scheduling.dto.DoctorScheduleResponse;
 import com.clinic.mis.scheduling.entity.DoctorSchedule;
@@ -11,11 +12,16 @@ import com.clinic.mis.scheduling.entity.Room;
 import com.clinic.mis.scheduling.repository.DoctorScheduleRepository;
 import com.clinic.mis.scheduling.repository.EmployeeRepository;
 import com.clinic.mis.scheduling.repository.RoomRepository;
+import com.clinic.mis.scheduling.repository.SlotSearchRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Service
 public class DoctorScheduleService {
@@ -23,13 +29,16 @@ public class DoctorScheduleService {
     private final DoctorScheduleRepository scheduleRepository;
     private final EmployeeRepository employeeRepository;
     private final RoomRepository roomRepository;
+    private final SlotSearchRepository slotSearchRepository;
 
     public DoctorScheduleService(DoctorScheduleRepository scheduleRepository,
                                  EmployeeRepository employeeRepository,
-                                 RoomRepository roomRepository) {
+                                 RoomRepository roomRepository,
+                                 SlotSearchRepository slotSearchRepository) {
         this.scheduleRepository = scheduleRepository;
         this.employeeRepository = employeeRepository;
         this.roomRepository = roomRepository;
+        this.slotSearchRepository = slotSearchRepository;
     }
 
     @Transactional(readOnly = true)
@@ -91,6 +100,24 @@ public class DoctorScheduleService {
             throw new ResourceNotFoundException("Смена с id=" + id + " не найдена");
         }
         scheduleRepository.deleteById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AvailableSlotResponse> findAvailableSlots(LocalDate dateFrom,
+                                                          LocalDate dateTo,
+                                                          Long employeeId,
+                                                          Long specializationId,
+                                                          int slotMinutes) {
+        if (dateTo.isBefore(dateFrom)) {
+            throw new IllegalArgumentException("Дата окончания не может быть раньше даты начала");
+        }
+        if (ChronoUnit.DAYS.between(dateFrom, dateTo) > 31) {
+            throw new IllegalArgumentException("Период поиска слотов не может превышать 31 день");
+        }
+        if (slotMinutes < 15 || slotMinutes > 120) {
+            throw new IllegalArgumentException("Длительность слота должна быть от 15 до 120 минут");
+        }
+        return slotSearchRepository.findAvailableSlots(dateFrom, dateTo, employeeId, specializationId, slotMinutes);
     }
 
     private Employee resolveDoctor(Long employeeId) {
