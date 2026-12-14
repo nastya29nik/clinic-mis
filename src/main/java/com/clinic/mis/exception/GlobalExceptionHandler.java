@@ -62,7 +62,7 @@ public class GlobalExceptionHandler {
                         "Конфликт временного интервала: пересечение смен, кабинета или записи на приём");
                 case "23505" -> buildResponse(HttpStatus.CONFLICT,
                         "Нарушение уникальности: запись с такими данными уже существует");
-                case "23503" -> buildResponse(HttpStatus.CONFLICT,
+                case "23503", "23001" -> buildResponse(HttpStatus.CONFLICT,
                         "Операция невозможна: нарушена ссылочная целостность (связанные записи)");
                 case "23514" -> buildResponse(HttpStatus.BAD_REQUEST,
                         "Данные не соответствуют бизнес-ограничениям (CHECK)");
