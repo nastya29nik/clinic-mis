@@ -1,5 +1,6 @@
 package com.clinic.mis.emr.service;
 
+import com.clinic.mis.billing.service.BillingService;
 import com.clinic.mis.common.PaginationUtils;
 import com.clinic.mis.emr.dto.MedicalRecordRequestDto;
 import com.clinic.mis.emr.dto.MedicalRecordResponseDto;
@@ -19,13 +20,16 @@ public class MedicalRecordService {
 
     private final MedicalRecordRepository medicalRecordRepository;
     private final AppointmentRepository appointmentRepository;
+    private final BillingService billingService;
     private final JdbcTemplate jdbcTemplate;
 
     public MedicalRecordService(MedicalRecordRepository medicalRecordRepository,
                                 AppointmentRepository appointmentRepository,
+                                BillingService billingService,
                                 JdbcTemplate jdbcTemplate) {
         this.medicalRecordRepository = medicalRecordRepository;
         this.appointmentRepository = appointmentRepository;
+        this.billingService = billingService;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -46,12 +50,14 @@ public class MedicalRecordService {
         record.setDiagnosisText(dto.diagnosisText().trim());
         record.setRecommendations(dto.recommendations() != null ? dto.recommendations().trim() : null);
 
-
         MedicalRecord saved = medicalRecordRepository.saveAndFlush(record);
 
+        Long invoiceId = null;
+        if (dto.services() != null) {
+            invoiceId = billingService.createInvoiceForAppointment(appointment.getId(), dto.services());
+        }
 
-
-        return MedicalRecordResponseDto.fromEntity(saved);
+        return MedicalRecordResponseDto.fromEntity(saved, invoiceId);
     }
 
     @Transactional(readOnly = true)

@@ -1,7 +1,10 @@
 package com.clinic.mis.emr.dto;
 
+import com.clinic.mis.billing.dto.InvoiceItemRequest;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+
+import java.util.List;
 
 public record MedicalRecordRequestDto(
         @NotNull(message = "ID приёма обязателен")
@@ -18,5 +21,7 @@ public record MedicalRecordRequestDto(
         @NotBlank(message = "Диагноз обязателен")
         String diagnosisText,
 
-        String recommendations
+        String recommendations,
+
+        List<InvoiceItemRequest> services
 ) {}

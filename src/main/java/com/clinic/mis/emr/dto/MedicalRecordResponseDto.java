@@ -7,6 +7,7 @@ public record MedicalRecordResponseDto(
         Long id,
         Long appointmentId,
         Long patientId,
+        Long invoiceId,
         String complaints,
         String anamnesis,
         String objectiveStatus,
@@ -15,10 +16,15 @@ public record MedicalRecordResponseDto(
         OffsetDateTime createdAt
 ) {
     public static MedicalRecordResponseDto fromEntity(MedicalRecord record) {
+        return fromEntity(record, null);
+    }
+
+    public static MedicalRecordResponseDto fromEntity(MedicalRecord record, Long invoiceId) {
         return new MedicalRecordResponseDto(
                 record.getId(),
                 record.getAppointment().getId(),
                 record.getAppointment().getPatientId(),
+                invoiceId,
                 record.getComplaints(),
                 record.getAnamnesis(),
                 record.getObjectiveStatus(),
