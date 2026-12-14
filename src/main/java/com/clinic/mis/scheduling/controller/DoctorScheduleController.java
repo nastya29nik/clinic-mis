@@ -3,7 +3,9 @@ package com.clinic.mis.scheduling.controller;
 import com.clinic.mis.scheduling.dto.AvailableSlotResponse;
 import com.clinic.mis.scheduling.dto.DoctorScheduleRequest;
 import com.clinic.mis.scheduling.dto.DoctorScheduleResponse;
+import com.clinic.mis.scheduling.dto.ScheduleBatchImportResponse;
 import com.clinic.mis.scheduling.service.DoctorScheduleService;
+import com.clinic.mis.scheduling.service.ScheduleImportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,9 +16,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -27,9 +31,12 @@ import java.util.List;
 public class DoctorScheduleController {
 
     private final DoctorScheduleService scheduleService;
+    private final ScheduleImportService scheduleImportService;
 
-    public DoctorScheduleController(DoctorScheduleService scheduleService) {
+    public DoctorScheduleController(DoctorScheduleService scheduleService,
+                                    ScheduleImportService scheduleImportService) {
         this.scheduleService = scheduleService;
+        this.scheduleImportService = scheduleImportService;
     }
 
     @GetMapping
@@ -87,5 +94,12 @@ public class DoctorScheduleController {
             @RequestParam(required = false) Long specializationId,
             @RequestParam(defaultValue = "30") int slotMinutes) {
         return scheduleService.findAvailableSlots(dateFrom, dateTo, employeeId, specializationId, slotMinutes);
+    }
+
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN', 'CHIEF_DOCTOR')")
+    @Operation(summary = "Пакетный импорт смен из CSV с построчной валидацией и отчётом об ошибках")
+    public ScheduleBatchImportResponse importCsv(@RequestPart("file") MultipartFile file) {
+        return scheduleImportService.importCsv(file);
     }
 }

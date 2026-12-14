@@ -18,4 +18,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSp
 
     @EntityGraph(attributePaths = "specialization")
     Optional<Employee> findWithSpecializationById(Long id);
+
+    Optional<Employee> findByLogin(String login);
 }
