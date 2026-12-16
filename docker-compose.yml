@@ -21,6 +21,29 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
+
+  clinic-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clinic-api
+    restart: unless-stopped
+    depends_on:
+      clinic-db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DB_HOST: clinic-db
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_APP_USER: ${DB_APP_USER}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+    ports:
+      - "8080:8080"
 
 volumes:
   clinic_pgdata:
