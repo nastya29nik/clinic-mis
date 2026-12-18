@@ -12,7 +12,7 @@ BEGIN
 END;
 $$;
 
--- Parameters for the production queries and write measurements.
+
 SELECT id AS patient_id FROM patients WHERE phone = '+79700000001'
 \gset
 SELECT inv.id AS unpaid_invoice_id, MIN(item.id) AS unpaid_item_id

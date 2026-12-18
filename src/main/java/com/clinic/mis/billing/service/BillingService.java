@@ -55,8 +55,6 @@ public class BillingService {
                 throw new IllegalArgumentException("В каждой позиции требуются корректный ID услуги и положительное количество");
             }
         }
-
-        // Read the database status because a trigger can change it during the EMR transaction.
         AppointmentStatus status = jdbcTemplate.query("SELECT status FROM appointments WHERE id = ? FOR UPDATE",
                         (rs, rowNum) -> AppointmentStatus.valueOf(rs.getString("status")), appointmentId)
                 .stream().findFirst()
