@@ -181,7 +181,6 @@ class BillingIntegrationTest {
 
     private void assertDatabaseRejection(Runnable action, String expectedMessage) {
         jdbcTemplate.execute((ConnectionCallback<Void>) connection -> {
-            // A rejected PostgreSQL statement aborts the transaction until rollback to a savepoint.
             Savepoint savepoint = connection.setSavepoint();
             try {
                 assertThatThrownBy(action::run).rootCause().isInstanceOfSatisfying(SQLException.class, error -> {
